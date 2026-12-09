@@ -1,0 +1,122 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.card {
+  @include card-surface;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform $transition-base, border-color $transition-fast, box-shadow $transition-base;
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: $accent-border;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  }
+}
+
+.coverWrap {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  background: $bg-elevated;
+  overflow: hidden;
+}
+
+.coverImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: filter $transition-base, transform $transition-base;
+}
+
+.topBadges {
+  position: absolute;
+  top: 8px;
+  inset-inline: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.langBadge {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(11, 12, 18, 0.84);
+  border: 1px solid $border-strong;
+  color: $text-primary;
+}
+
+.langEn {
+  border-color: $cyan-border;
+  color: $cyan;
+}
+
+.langJp {
+  border-color: $accent-border;
+  color: $accent-hover;
+}
+
+.langZh {
+  border-color: $warn-border;
+  color: $warn;
+}
+
+.pageBadge {
+  padding: 3px 7px;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(11, 12, 18, 0.84);
+  color: $text-secondary;
+}
+
+.progressTrack {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  height: 4px;
+  background: rgba(11, 12, 18, 0.7);
+}
+
+.progressFill {
+  height: 100%;
+  background: $accent;
+}
+
+.body {
+  padding: 10px 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.title {
+  @include truncate-lines(2);
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: $text-primary;
+}
+
+.metaRow {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: $text-muted;
+}
+
+.favStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

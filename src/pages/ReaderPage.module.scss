@@ -1,0 +1,160 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.readerRoot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: #08090d;
+  user-select: none;
+}
+
+.bgBlack {
+  background: #000000;
+}
+
+.bgSlate {
+  background: #141824;
+}
+
+.hudTop {
+  height: 50px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  background: rgba(11, 12, 18, 0.92);
+  border-bottom: 1px solid $border-subtle;
+}
+
+.hudGroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hudTitle {
+  font-size: 0.88rem;
+  font-weight: 700;
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hudBtn {
+  @include btn-base;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+}
+
+.hudBtnActive {
+  background: $accent-soft;
+  border-color: $accent-border;
+  color: $text-primary;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.stageWebtoon {
+  align-items: flex-start;
+  padding: 0;
+}
+
+.singleImg {
+  display: block;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+.fitHeight {
+  max-height: calc(100vh - 118px);
+  max-width: 100%;
+  width: auto;
+  height: auto;
+}
+
+.fitWidth {
+  width: 100%;
+  max-width: 1120px;
+  height: auto;
+}
+
+.fitOriginal {
+  max-width: none;
+  max-height: none;
+}
+
+.spreadRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.spreadRtl {
+  flex-direction: row-reverse;
+}
+
+.spreadImg {
+  max-height: calc(100vh - 118px);
+  max-width: 49vw;
+  object-fit: contain;
+  display: block;
+}
+
+.webtoonStrip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+  padding: 12px 0 40px;
+}
+
+.webtoonImg {
+  width: 100%;
+  max-width: 960px;
+  height: auto;
+  display: block;
+}
+
+.hudBottom {
+  height: 52px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 18px;
+  background: rgba(11, 12, 18, 0.92);
+  border-top: 1px solid $border-subtle;
+}
+
+.scrubber {
+  flex: 1;
+  accent-color: $accent;
+  cursor: pointer;
+}
+
+.pageLabel {
+  font-family: $font-mono;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: $text-primary;
+  min-width: 84px;
+  text-align: center;
+}

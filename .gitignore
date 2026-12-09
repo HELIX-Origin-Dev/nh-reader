@@ -1,0 +1,26 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-electron/
+release/
+book/
+*.tsbuildinfo
+
+# Untracked local research, handoff, and helper scripts
+research/
+HANDOFF.md
+init-repo.bat
+
+# Secrets & certificates
+.env
+.env.*
+*.pfx
+*.cer
+*.key
+
+# Editor & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
