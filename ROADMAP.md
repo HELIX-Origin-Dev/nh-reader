@@ -22,9 +22,9 @@ This roadmap tracks feature milestones for **NH Reader** by **HELIX Origin**. Ve
 - [x] Complete `.github/branding/` kit + desktop app icons (Windows/macOS/Linux).
 - [x] Signed Windows/macOS/Linux GitHub Actions release workflow, CI workflow, cleanup-runs workflow, and modular mdBook docs (`nh-reader.helix-origin.club`).
 
-## Milestone 4 — Power Reader Enhancements (Planned)
+## Milestone 4 — Power Reader Enhancements (Complete)
 
-- [ ] Built-in offline `.cbz` direct streaming reader (read downloaded `.cbz` archives directly inside NH Reader without extracting).
-- [ ] Named Filter Profiles (quickly switch between custom tag-exclusion presets).
-- [ ] Custom Collections manager UI with drag-and-drop organization and JSON export/import.
-- [ ] Gallery download queue drawer with bandwidth throttling and automatic retry scheduling.
+- [x] Built-in offline `.cbz` direct streaming reader (read downloaded `.cbz` archives directly inside NH Reader without extracting).
+- [x] Named Filter Profiles (quickly switch between custom tag-exclusion presets).
+- [x] Custom Collections manager UI with drag-and-drop organization and JSON export/import.
+- [x] Gallery download queue drawer with bandwidth throttling and automatic retry scheduling.

@@ -49,6 +49,10 @@ export const IPC = {
   SETTINGS_GET: 'settings:get',
   SETTINGS_UPDATE: 'settings:update',
   SETTINGS_PICK_DOWNLOAD_DIR: 'settings:pickDownloadDir',
+  FILTER_PROFILE_SAVE: 'filters:profile:save',
+  FILTER_PROFILE_APPLY: 'filters:profile:apply',
+  FILTER_PROFILE_RENAME: 'filters:profile:rename',
+  FILTER_PROFILE_DELETE: 'filters:profile:delete',
   PRIVACY_SET_PIN: 'privacy:setPin',
   PRIVACY_VERIFY_PIN: 'privacy:verifyPin',
   PRIVACY_CLEAR_PIN: 'privacy:clearPin',
@@ -57,15 +61,22 @@ export const IPC = {
   LIBRARY_RECORD_HISTORY: 'library:recordHistory',
   LIBRARY_CLEAR_HISTORY: 'library:clearHistory',
   LIBRARY_CREATE_COLLECTION: 'library:createCollection',
+  LIBRARY_RENAME_COLLECTION: 'library:renameCollection',
   LIBRARY_DELETE_COLLECTION: 'library:deleteCollection',
   LIBRARY_TOGGLE_COLLECTION_ITEM: 'library:toggleCollectionItem',
+  LIBRARY_REORDER_COLLECTION: 'library:reorderCollection',
+  LIBRARY_EXPORT_COLLECTIONS: 'library:exportCollections',
+  LIBRARY_IMPORT_COLLECTIONS: 'library:importCollections',
 
-  // Offline Downloader (Folder & CBZ)
+  // Offline Downloader (Folder & CBZ) & Queue
   DOWNLOAD_START: 'download:start',
   DOWNLOAD_CANCEL: 'download:cancel',
+  DOWNLOAD_RETRY: 'download:retry',
+  DOWNLOAD_CLEAR_FINISHED: 'download:clearFinished',
   DOWNLOAD_REMOVE: 'download:remove',
   DOWNLOAD_OPEN_FOLDER: 'download:openFolder',
   DOWNLOAD_LIST_PAGES: 'download:listPages',
+  DOWNLOAD_OPEN_OFFLINE: 'download:openOffline',
   DOWNLOAD_ACTIVE: 'download:active',
 
   // AdShield
@@ -115,6 +126,10 @@ export interface NhDesktopBridge {
     get: () => Promise<AppSettings>;
     update: (patch: Partial<AppSettings>) => Promise<AppSettings>;
     pickDownloadDir: () => Promise<string | null>;
+    saveFilterProfile: (name: string, profileId?: string) => Promise<AppSettings>;
+    applyFilterProfile: (profileId: string) => Promise<AppSettings>;
+    renameFilterProfile: (profileId: string, newName: string) => Promise<AppSettings>;
+    deleteFilterProfile: (profileId: string) => Promise<AppSettings>;
     setPin: (pin: string) => Promise<boolean>;
     verifyPin: (pin: string) => Promise<boolean>;
     clearPin: () => Promise<boolean>;
@@ -136,15 +151,25 @@ export interface NhDesktopBridge {
     }) => Promise<LibraryState>;
     clearHistory: () => Promise<LibraryState>;
     createCollection: (name: string) => Promise<LibraryState>;
+    renameCollection: (id: string, name: string) => Promise<LibraryState>;
     deleteCollection: (id: string) => Promise<LibraryState>;
-    toggleCollectionItem: (collectionId: string, galleryId: number) => Promise<LibraryState>;
+    toggleCollectionItem: (
+      collectionId: string,
+      item: { galleryId: number; title?: string; thumbnailUrl?: string; numPages?: number }
+    ) => Promise<LibraryState>;
+    reorderCollection: (collectionId: string, orderedGalleryIds: number[]) => Promise<LibraryState>;
+    exportCollections: () => Promise<{ exported: boolean; count: number; path?: string }>;
+    importCollections: () => Promise<{ imported: boolean; count: number; library?: LibraryState }>;
   };
   downloads: {
     start: (gallery: NhGalleryDetail, format?: 'folder' | 'cbz') => Promise<void>;
     cancel: (galleryId: number) => Promise<void>;
+    retry: (galleryId: number) => Promise<void>;
+    clearFinished: () => Promise<DownloadProgress[]>;
     remove: (galleryId: number) => Promise<LibraryState>;
     openFolder: (galleryId: number) => Promise<void>;
     listOfflinePages: (galleryId: number) => Promise<string[]>;
+    openOfflineGallery: (galleryId: number) => Promise<NhGalleryDetail | null>;
     getActive: () => Promise<DownloadProgress[]>;
   };
   adshield: {

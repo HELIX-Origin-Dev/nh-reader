@@ -16,3 +16,4 @@ flowchart LR
 - **One-Click Exclusion Anywhere:** Click the `-` button on any tag pill inside a Gallery Detail page to immediately hard-exclude it across the entire app.
 - **Bidirectional Account Blacklist Sync:** When signed in, enable **Include Synced nhentai Account Blacklist** and click **Sync Account Blacklist Now** to pull and push tag exclusions via `/api/v2/blacklist`.
 - **Additional Local Rules:** Restrict by **Required Language** (English, Japanese, Chinese), **Min / Max Page Count**, and **Muted Title Keywords**—all working even without an account.
+- **Named Filter Profiles:** Save multiple filter presets in **Filters & Blacklist** and switch, update, rename, or delete them with a single click.

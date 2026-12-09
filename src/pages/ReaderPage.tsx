@@ -38,14 +38,15 @@ export const ReaderPage: React.FC<ReaderPageProps> = ({ gallery, startPage = 1 }
     });
   }, [gallery.id, gallery.thumbnail.path, gallery.title.english, gallery.title.pretty, pageIndex, recordReadPage, total]);
 
-  // Smart lookahead image preloader (prefetches next N pages cleanly)
+  // Smart lookahead image preloader (handles both online CDN mirrors and offline nh-local:// CBZ/folder streams)
   useEffect(() => {
     const count = Math.max(1, Math.min(8, readerCfg.preloadPages || 4));
     for (let offset = 1; offset <= count; offset++) {
       const target = gallery.pages[pageIndex + offset];
       if (!target) break;
       const img = new Image();
-      img.src = resolveImageUrl(target.path, gallery.id, cdn, 0);
+      const isDirect = /^https?:\/\/|^nh-local:|^data:/i.test(target.path);
+      img.src = isDirect ? target.path : resolveImageUrl(target.path, gallery.id, cdn, 0);
     }
   }, [cdn, gallery.id, gallery.pages, pageIndex, readerCfg.preloadPages]);
 

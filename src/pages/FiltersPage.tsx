@@ -1,17 +1,38 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, X } from 'lucide-react';
+import { BookmarkPlus, Check, Pencil, RefreshCw, Trash2, X } from 'lucide-react';
 import type { LanguageFilter, NhTag } from '@shared/types';
 import { useReader } from '@/context/ReaderContext';
 import styles from './Pages.module.scss';
 
 export const FiltersPage: React.FC = () => {
-  const { settings, updateSettings, auth, refreshAuth, excludeTagHard, removeExcludedTag, t } = useReader();
+  const {
+    settings,
+    updateSettings,
+    saveFilterProfile,
+    applyFilterProfile,
+    renameFilterProfile,
+    deleteFilterProfile,
+    auth,
+    refreshAuth,
+    excludeTagHard,
+    removeExcludedTag,
+    t,
+  } = useReader();
   const f = settings.filters;
+  const profiles = settings.filterProfiles || [];
+  const activeProfile = profiles.find((p) => p.id === settings.activeFilterProfileId) || null;
 
   const [tagQuery, setTagQuery] = useState('');
   const [tagResults, setTagResults] = useState<NhTag[]>([]);
   const [keywordsText, setKeywordsText] = useState((f.mutedKeywords || []).join(', '));
   const [syncMsg, setSyncMsg] = useState('');
+  const [profileName, setProfileName] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+
+  useEffect(() => {
+    setKeywordsText((f.mutedKeywords || []).join(', '));
+  }, [f.mutedKeywords]);
 
   useEffect(() => {
     const clean = tagQuery.trim();
@@ -49,6 +70,127 @@ export const FiltersPage: React.FC = () => {
       <div>
         <h2 className={styles.heading}>{t('filters.title')}</h2>
         <p className={styles.subtext}>{t('filters.subtitle')}</p>
+      </div>
+
+      {/* Named Filter Profiles */}
+      <div className={styles.panel}>
+        <div className={styles.rowBetween}>
+          <div>
+            <h3 className={styles.panelTitle}>Named Filter Profiles</h3>
+            <p className={styles.subtext}>
+              Save and switch between custom Hard-Filter presets (excluded tags, language, page bounds, and muted keywords).
+            </p>
+          </div>
+          {activeProfile && (
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnSm}`}
+              onClick={() => void saveFilterProfile(activeProfile.name, activeProfile.id)}
+            >
+              <Check size={13} />
+              Update &ldquo;{activeProfile.name}&rdquo;
+            </button>
+          )}
+        </div>
+
+        <form
+          className={styles.toolbar}
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!profileName.trim()) return;
+            await saveFilterProfile(profileName.trim());
+            setProfileName('');
+          }}
+        >
+          <input
+            type="text"
+            className={`${styles.input} ${styles.inputGrow}`}
+            placeholder="Save current rules as new profile (e.g. English Clean, Short Stories)..."
+            value={profileName}
+            onChange={(e) => setProfileName(e.target.value)}
+          />
+          <button type="submit" className={styles.btnPrimary}>
+            <BookmarkPlus size={14} />
+            Save Profile
+          </button>
+        </form>
+
+        {profiles.length > 0 && (
+          <div className={styles.tagList}>
+            {profiles.map((prof) => {
+              const isActive = prof.id === settings.activeFilterProfileId;
+              if (renamingId === prof.id) {
+                return (
+                  <form
+                    key={prof.id}
+                    className={styles.toolbar}
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (renameText.trim()) await renameFilterProfile(prof.id, renameText.trim());
+                      setRenamingId(null);
+                    }}
+                  >
+                    <input
+                      type="text"
+                      className={styles.input}
+                      value={renameText}
+                      onChange={(e) => setRenameText(e.target.value)}
+                      autoFocus
+                    />
+                    <button type="submit" className={`${styles.btn} ${styles.btnSm}`}>
+                      <Check size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.btn} ${styles.btnSm}`}
+                      onClick={() => setRenamingId(null)}
+                    >
+                      <X size={12} />
+                    </button>
+                  </form>
+                );
+              }
+              return (
+                <span
+                  key={prof.id}
+                  className={styles.tagChip}
+                  style={
+                    isActive
+                      ? { borderColor: '#ed2553', background: 'rgba(237, 37, 83, 0.16)' }
+                      : undefined
+                  }
+                >
+                  <button
+                    type="button"
+                    className={styles.tagChipBtn}
+                    onClick={() => void applyFilterProfile(prof.id)}
+                  >
+                    {prof.name} ({prof.filters.excludedTags.length} tags)
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.tagExcludeBtn}
+                    title="Rename profile"
+                    onClick={() => {
+                      setRenamingId(prof.id);
+                      setRenameText(prof.name);
+                    }}
+                  >
+                    <Pencil size={11} />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.tagExcludeBtn}
+                    title="Delete profile"
+                    onClick={() => void deleteFilterProfile(prof.id)}
+                  >
+                    <Trash2 size={11} />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className={styles.panel}>

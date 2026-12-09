@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Download, FolderDown, Heart } from 'lucide-react';
+import { BookOpen, Check, Download, FolderDown, FolderPlus, Heart, Plus } from 'lucide-react';
 import { filterGalleries } from '@shared/filterEngine';
 import type { NhComment, NhGalleryDetail, NhGallerySummary, NhTag } from '@shared/types';
 import { GalleryCard } from '@/components/GalleryCard';
@@ -14,9 +14,12 @@ export const GalleryDetailPage: React.FC<{ galleryId: number }> = ({ galleryId }
     auth,
     library,
     toggleLocalFavorite,
+    createCollection,
+    toggleCollectionItem,
     excludeTagHard,
     downloads,
     startDownload,
+    openOfflineGallery,
     t,
   } = useReader();
 
@@ -26,6 +29,8 @@ export const GalleryDetailPage: React.FC<{ galleryId: number }> = ({ galleryId }
   const [accountFav, setAccountFav] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [showColPicker, setShowColPicker] = useState(false);
+  const [newColName, setNewColName] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -75,9 +80,11 @@ export const GalleryDetailPage: React.FC<{ galleryId: number }> = ({ galleryId }
   if (error || !gallery) return <div className={styles.empty}>{error || t('common.noResults')}</div>;
 
   const isLocalFav = library.localFavorites.some((f) => f.galleryId === gallery.id);
+  const isOfflineReady = library.downloads.some((d) => d.galleryId === gallery.id);
   const hist = library.history.find((h) => h.galleryId === gallery.id);
   const activeDl = downloads[gallery.id];
   const title = gallery.title.pretty || gallery.title.english || `#${gallery.id}`;
+  const inCollectionCount = library.collections.filter((c) => c.galleryIds.includes(gallery.id)).length;
 
   return (
     <div className={styles.page}>
@@ -147,6 +154,26 @@ export const GalleryDetailPage: React.FC<{ galleryId: number }> = ({ galleryId }
             <button
               type="button"
               className={styles.btn}
+              onClick={() => setShowColPicker((v) => !v)}
+            >
+              <FolderPlus size={14} />
+              Collections{inCollectionCount > 0 ? ` (${inCollectionCount})` : ''}
+            </button>
+
+            {isOfflineReady && (
+              <button
+                type="button"
+                className={styles.btn}
+                onClick={() => void openOfflineGallery(gallery.id, hist ? hist.lastPage : 1)}
+              >
+                <BookOpen size={14} />
+                Read Offline
+              </button>
+            )}
+
+            <button
+              type="button"
+              className={styles.btn}
               disabled={Boolean(activeDl && activeDl.status === 'downloading')}
               onClick={() => void startDownload(gallery, 'cbz')}
             >
@@ -166,6 +193,55 @@ export const GalleryDetailPage: React.FC<{ galleryId: number }> = ({ galleryId }
               {t('detail.downloadFolder')}
             </button>
           </div>
+
+          {showColPicker && (
+            <div className={styles.panel} style={{ padding: 12 }}>
+              <div className={styles.tagList}>
+                {library.collections.map((col) => {
+                  const has = col.galleryIds.includes(gallery.id);
+                  return (
+                    <button
+                      key={col.id}
+                      type="button"
+                      className={`${styles.btn} ${styles.btnSm}`}
+                      style={has ? { borderColor: '#ed2553', color: '#fff' } : undefined}
+                      onClick={() =>
+                        void toggleCollectionItem(col.id, {
+                          galleryId: gallery.id,
+                          title,
+                          thumbnailUrl: gallery.thumbnail.path,
+                          numPages: gallery.num_pages,
+                        })
+                      }
+                    >
+                      {has ? <Check size={12} color="#ed2553" /> : <Plus size={12} />}
+                      {col.name} ({col.galleryIds.length})
+                    </button>
+                  );
+                })}
+              </div>
+              <form
+                className={styles.toolbar}
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!newColName.trim()) return;
+                  await createCollection(newColName.trim());
+                  setNewColName('');
+                }}
+              >
+                <input
+                  type="text"
+                  className={`${styles.input} ${styles.inputGrow}`}
+                  placeholder="New collection name..."
+                  value={newColName}
+                  onChange={(e) => setNewColName(e.target.value)}
+                />
+                <button type="submit" className={`${styles.btn} ${styles.btnSm}`}>
+                  Create
+                </button>
+              </form>
+            </div>
+          )}
 
           <div>
             <div style={{ fontSize: '0.78rem', color: '#6c7a96', marginBottom: 8 }}>{t('detail.tagHint')}</div>

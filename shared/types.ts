@@ -166,6 +166,21 @@ export type SupportedLocale =
   | 'ro'
   | 'km';
 
+export interface FilterProfile {
+  id: string;
+  name: string;
+  filters: FilterSettings;
+  updatedAt: number;
+}
+
+export interface DownloadQueueSettings {
+  maxConcurrency: number;
+  /** 0 = unlimited; otherwise max download speed in KB/s */
+  throttleKbps: number;
+  maxRetries: number;
+  retryBaseDelaySec: number;
+}
+
 export interface AppSettings {
   locale: SupportedLocale;
   sfwBlur: boolean;
@@ -173,8 +188,11 @@ export interface AppSettings {
   pinEnabled: boolean;
   downloadFormat: 'folder' | 'cbz';
   downloadDir: string;
+  downloadQueue: DownloadQueueSettings;
   reader: ReaderSettings;
   filters: FilterSettings;
+  filterProfiles: FilterProfile[];
+  activeFilterProfileId: string | null;
 }
 
 export interface ReadingHistoryItem {
@@ -194,10 +212,19 @@ export interface LocalFavoriteItem {
   addedAt: number;
 }
 
+export interface CollectionGalleryItem {
+  galleryId: number;
+  title: string;
+  thumbnailUrl: string;
+  numPages: number;
+  addedAt: number;
+}
+
 export interface CustomCollection {
   id: string;
   name: string;
   galleryIds: number[];
+  items?: CollectionGalleryItem[];
   createdAt: number;
 }
 
@@ -217,8 +244,12 @@ export interface DownloadProgress {
   title: string;
   totalPages: number;
   completedPages: number;
-  status: 'queued' | 'downloading' | 'packing' | 'completed' | 'error' | 'cancelled';
+  status: 'queued' | 'downloading' | 'retrying' | 'packing' | 'completed' | 'error' | 'cancelled';
   format: 'folder' | 'cbz';
+  speedBps?: number;
+  retryCount?: number;
+  maxRetries?: number;
+  nextRetryAt?: number;
   outputPath?: string;
   error?: string;
 }

@@ -7,8 +7,10 @@ import { promisify } from 'node:util';
 import { DEFAULT_FILTER_SETTINGS } from '../../shared/filterEngine';
 import type {
   AppSettings,
+  CollectionGalleryItem,
   CustomCollection,
   DownloadedGallery,
+  FilterProfile,
   LibraryState,
   LocalFavoriteItem,
   ReadingHistoryItem,
@@ -69,6 +71,12 @@ function defaultSettings(dirs: AppDirectories): StoredSettings {
     pinEnabled: false,
     downloadFormat: 'cbz',
     downloadDir: dirs.downloadsDir,
+    downloadQueue: {
+      maxConcurrency: 2,
+      throttleKbps: 0,
+      maxRetries: 3,
+      retryBaseDelaySec: 5,
+    },
     reader: {
       mode: 'single',
       direction: 'rtl',
@@ -78,6 +86,8 @@ function defaultSettings(dirs: AppDirectories): StoredSettings {
       backgroundColor: 'obsidian',
     },
     filters: { ...DEFAULT_FILTER_SETTINGS },
+    filterProfiles: [],
+    activeFilterProfileId: null,
   };
 }
 
@@ -128,8 +138,11 @@ export class LocalStore {
     this.settings = {
       ...defS,
       ...loadedS,
+      downloadQueue: { ...defS.downloadQueue, ...(loadedS.downloadQueue || {}) },
       reader: { ...defS.reader, ...(loadedS.reader || {}) },
       filters: { ...defS.filters, ...(loadedS.filters || {}) },
+      filterProfiles: Array.isArray(loadedS.filterProfiles) ? loadedS.filterProfiles : [],
+      activeFilterProfileId: typeof loadedS.activeFilterProfileId === 'string' ? loadedS.activeFilterProfileId : null,
     };
 
     this.library = {
@@ -165,9 +178,67 @@ export class LocalStore {
     this.settings = {
       ...this.settings,
       ...patch,
+      downloadQueue: patch.downloadQueue
+        ? { ...this.settings.downloadQueue, ...patch.downloadQueue }
+        : this.settings.downloadQueue,
       reader: patch.reader ? { ...this.settings.reader, ...patch.reader } : this.settings.reader,
       filters: patch.filters ? { ...this.settings.filters, ...patch.filters } : this.settings.filters,
     };
+    this.scheduleWrite(this.dirs.settingsFile, JSON.stringify(this.settings, null, 2));
+    return this.getSettings();
+  }
+
+  saveFilterProfile(name: string, profileId?: string): AppSettings {
+    const trimmed = name.trim();
+    if (!trimmed) return this.getSettings();
+    const snapshot = JSON.parse(JSON.stringify(this.settings.filters));
+    if (profileId) {
+      const existing = this.settings.filterProfiles.find((p) => p.id === profileId);
+      if (existing) {
+        existing.name = trimmed;
+        existing.filters = snapshot;
+        existing.updatedAt = Date.now();
+        this.settings.activeFilterProfileId = existing.id;
+        this.scheduleWrite(this.dirs.settingsFile, JSON.stringify(this.settings, null, 2));
+        return this.getSettings();
+      }
+    }
+    const created: FilterProfile = {
+      id: crypto.randomUUID(),
+      name: trimmed,
+      filters: snapshot,
+      updatedAt: Date.now(),
+    };
+    this.settings.filterProfiles.push(created);
+    this.settings.activeFilterProfileId = created.id;
+    this.scheduleWrite(this.dirs.settingsFile, JSON.stringify(this.settings, null, 2));
+    return this.getSettings();
+  }
+
+  applyFilterProfile(profileId: string): AppSettings {
+    const profile = this.settings.filterProfiles.find((p) => p.id === profileId);
+    if (!profile) return this.getSettings();
+    this.settings.filters = JSON.parse(JSON.stringify(profile.filters));
+    this.settings.activeFilterProfileId = profile.id;
+    this.scheduleWrite(this.dirs.settingsFile, JSON.stringify(this.settings, null, 2));
+    return this.getSettings();
+  }
+
+  renameFilterProfile(profileId: string, newName: string): AppSettings {
+    const trimmed = newName.trim();
+    const profile = this.settings.filterProfiles.find((p) => p.id === profileId);
+    if (!profile || !trimmed) return this.getSettings();
+    profile.name = trimmed;
+    profile.updatedAt = Date.now();
+    this.scheduleWrite(this.dirs.settingsFile, JSON.stringify(this.settings, null, 2));
+    return this.getSettings();
+  }
+
+  deleteFilterProfile(profileId: string): AppSettings {
+    this.settings.filterProfiles = this.settings.filterProfiles.filter((p) => p.id !== profileId);
+    if (this.settings.activeFilterProfileId === profileId) {
+      this.settings.activeFilterProfileId = null;
+    }
     this.scheduleWrite(this.dirs.settingsFile, JSON.stringify(this.settings, null, 2));
     return this.getSettings();
   }
@@ -236,9 +307,19 @@ export class LocalStore {
       id: crypto.randomUUID(),
       name: trimmed,
       galleryIds: [],
+      items: [],
       createdAt: Date.now(),
     };
     this.library.collections.push(col);
+    this.scheduleWrite(this.dirs.libraryFile, JSON.stringify(this.library, null, 2));
+    return this.library;
+  }
+
+  renameCollection(id: string, name: string): LibraryState {
+    const trimmed = name.trim();
+    const col = this.library.collections.find((c) => c.id === id);
+    if (!col || !trimmed) return this.library;
+    col.name = trimmed;
     this.scheduleWrite(this.dirs.libraryFile, JSON.stringify(this.library, null, 2));
     return this.library;
   }
@@ -249,14 +330,94 @@ export class LocalStore {
     return this.library;
   }
 
-  toggleCollectionItem(collectionId: string, galleryId: number): LibraryState {
+  toggleCollectionItem(
+    collectionId: string,
+    item: { galleryId: number; title?: string; thumbnailUrl?: string; numPages?: number }
+  ): LibraryState {
     const col = this.library.collections.find((c) => c.id === collectionId);
     if (!col) return this.library;
-    const idx = col.galleryIds.indexOf(galleryId);
-    if (idx >= 0) col.galleryIds.splice(idx, 1);
-    else col.galleryIds.unshift(galleryId);
+    if (!Array.isArray(col.items)) col.items = [];
+    const idx = col.galleryIds.indexOf(item.galleryId);
+    if (idx >= 0) {
+      col.galleryIds.splice(idx, 1);
+      col.items = col.items.filter((x) => x.galleryId !== item.galleryId);
+    } else {
+      col.galleryIds.unshift(item.galleryId);
+      const entry: CollectionGalleryItem = {
+        galleryId: item.galleryId,
+        title: item.title || `#${item.galleryId}`,
+        thumbnailUrl: item.thumbnailUrl || '',
+        numPages: item.numPages || 0,
+        addedAt: Date.now(),
+      };
+      col.items = [entry, ...col.items.filter((x) => x.galleryId !== item.galleryId)];
+    }
     this.scheduleWrite(this.dirs.libraryFile, JSON.stringify(this.library, null, 2));
     return this.library;
+  }
+
+  reorderCollection(collectionId: string, orderedGalleryIds: number[]): LibraryState {
+    const col = this.library.collections.find((c) => c.id === collectionId);
+    if (!col) return this.library;
+    const allowed = new Set(col.galleryIds);
+    const cleaned = orderedGalleryIds.filter((id) => allowed.has(id));
+    for (const id of col.galleryIds) {
+      if (!cleaned.includes(id)) cleaned.push(id);
+    }
+    col.galleryIds = cleaned;
+    if (Array.isArray(col.items)) {
+      const byId = new Map(col.items.map((x) => [x.galleryId, x]));
+      col.items = cleaned.map((id) => byId.get(id)).filter((x): x is CollectionGalleryItem => Boolean(x));
+    }
+    this.scheduleWrite(this.dirs.libraryFile, JSON.stringify(this.library, null, 2));
+    return this.library;
+  }
+
+  mergeImportedCollections(incoming: unknown): number {
+    if (!Array.isArray(incoming)) return 0;
+    let addedCount = 0;
+    for (const raw of incoming) {
+      if (!raw || typeof raw !== 'object') continue;
+      const rec = raw as Partial<CustomCollection>;
+      const name = typeof rec.name === 'string' ? rec.name.trim() : '';
+      if (!name) continue;
+      const galleryIds = Array.isArray(rec.galleryIds)
+        ? Array.from(new Set(rec.galleryIds.filter((n): n is number => typeof n === 'number' && n > 0)))
+        : [];
+      const items: CollectionGalleryItem[] = Array.isArray(rec.items)
+        ? rec.items
+            .filter((x): x is CollectionGalleryItem => Boolean(x && typeof x.galleryId === 'number' && x.galleryId > 0))
+            .map((x) => ({
+              galleryId: x.galleryId,
+              title: typeof x.title === 'string' ? x.title : `#${x.galleryId}`,
+              thumbnailUrl: typeof x.thumbnailUrl === 'string' ? x.thumbnailUrl : '',
+              numPages: typeof x.numPages === 'number' ? x.numPages : 0,
+              addedAt: typeof x.addedAt === 'number' ? x.addedAt : Date.now(),
+            }))
+        : [];
+
+      const existing = this.library.collections.find((c) => c.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        const mergedIds = Array.from(new Set([...existing.galleryIds, ...galleryIds]));
+        existing.galleryIds = mergedIds;
+        const itemMap = new Map((existing.items || []).map((x) => [x.galleryId, x]));
+        for (const it of items) {
+          if (!itemMap.has(it.galleryId)) itemMap.set(it.galleryId, it);
+        }
+        existing.items = mergedIds.map((id) => itemMap.get(id)).filter((x): x is CollectionGalleryItem => Boolean(x));
+      } else {
+        this.library.collections.push({
+          id: crypto.randomUUID(),
+          name,
+          galleryIds,
+          items,
+          createdAt: typeof rec.createdAt === 'number' ? rec.createdAt : Date.now(),
+        });
+        addedCount++;
+      }
+    }
+    this.scheduleWrite(this.dirs.libraryFile, JSON.stringify(this.library, null, 2));
+    return addedCount;
   }
 
   upsertDownload(record: DownloadedGallery): LibraryState {

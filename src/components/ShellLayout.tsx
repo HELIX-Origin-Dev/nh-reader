@@ -19,6 +19,7 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { DownloadQueueDrawer } from '@/components/DownloadQueueDrawer';
 import { useReader } from '@/context/ReaderContext';
 import styles from './ShellLayout.module.scss';
 
@@ -34,6 +35,8 @@ export const ShellLayout: React.FC<{ children: React.ReactNode }> = ({ children 
     verifyCloudflare,
     library,
     adshield,
+    downloads,
+    setQueueDrawerOpen,
     locked,
     unlockPin,
     t,
@@ -114,6 +117,10 @@ export const ShellLayout: React.FC<{ children: React.ReactNode }> = ({ children 
   const totalExcluded =
     settings.filters.excludedTags.length +
     (settings.filters.syncWithAccountBlacklist ? auth.accountBlacklistIds.length : 0);
+  const queueJobs = Object.values(downloads);
+  const activeQueueCount = queueJobs.filter(
+    (j) => j.status === 'queued' || j.status === 'downloading' || j.status === 'packing' || j.status === 'retrying'
+  ).length;
 
   return (
     <div className={styles.shell}>
@@ -165,6 +172,15 @@ export const ShellLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           >
             {settings.sfwBlur ? <EyeOff size={13} /> : <Eye size={13} />}
             {settings.sfwBlur ? t('topbar.blurOn') : t('topbar.blurOff')}
+          </button>
+          <button
+            type="button"
+            className={`${styles.pillBtn} ${activeQueueCount > 0 ? styles.pillBlurOn : ''}`}
+            onClick={() => setQueueDrawerOpen(true)}
+            title="Open Download Queue Drawer"
+          >
+            <Download size={13} />
+            Queue ({activeQueueCount > 0 ? activeQueueCount : queueJobs.length})
           </button>
           <button
             type="button"
@@ -277,6 +293,7 @@ export const ShellLayout: React.FC<{ children: React.ReactNode }> = ({ children 
 
         <main className={styles.content}>{children}</main>
       </div>
+      <DownloadQueueDrawer />
     </div>
   );
 };

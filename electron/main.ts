@@ -16,6 +16,7 @@ import { IPC } from '../shared/ipc';
 import type { AppSettings, NhGalleryDetail, NhSortOrder, NhTagType } from '../shared/types';
 import { AdShieldService } from './services/adblocker';
 import { AuthService, NH_API_KEYS_URL } from './services/authService';
+import { readCbzEntry } from './services/cbzReader';
 import { DownloadService } from './services/downloadService';
 import { NhentaiClient } from './services/nhentaiClient';
 import { LocalStore } from './services/store';
@@ -232,6 +233,14 @@ function registerIpcHandlers(): void {
     store.updateSettings({ downloadDir: picked });
     return picked;
   });
+  ipcMain.handle(IPC.FILTER_PROFILE_SAVE, (_e, name: string, profileId?: string) =>
+    store.saveFilterProfile(name, profileId)
+  );
+  ipcMain.handle(IPC.FILTER_PROFILE_APPLY, (_e, profileId: string) => store.applyFilterProfile(profileId));
+  ipcMain.handle(IPC.FILTER_PROFILE_RENAME, (_e, profileId: string, newName: string) =>
+    store.renameFilterProfile(profileId, newName)
+  );
+  ipcMain.handle(IPC.FILTER_PROFILE_DELETE, (_e, profileId: string) => store.deleteFilterProfile(profileId));
   ipcMain.handle(IPC.PRIVACY_SET_PIN, (_e, pin: string) => store.setPin(pin));
   ipcMain.handle(IPC.PRIVACY_VERIFY_PIN, (_e, pin: string) => store.verifyPin(pin));
   ipcMain.handle(IPC.PRIVACY_CLEAR_PIN, () => store.clearPin());
@@ -242,16 +251,51 @@ function registerIpcHandlers(): void {
   ipcMain.handle(IPC.LIBRARY_RECORD_HISTORY, (_e, item) => store.recordHistory(item));
   ipcMain.handle(IPC.LIBRARY_CLEAR_HISTORY, () => store.clearHistory());
   ipcMain.handle(IPC.LIBRARY_CREATE_COLLECTION, (_e, name: string) => store.createCollection(name));
+  ipcMain.handle(IPC.LIBRARY_RENAME_COLLECTION, (_e, id: string, name: string) => store.renameCollection(id, name));
   ipcMain.handle(IPC.LIBRARY_DELETE_COLLECTION, (_e, id: string) => store.deleteCollection(id));
-  ipcMain.handle(IPC.LIBRARY_TOGGLE_COLLECTION_ITEM, (_e, collectionId: string, galleryId: number) =>
-    store.toggleCollectionItem(collectionId, galleryId)
+  ipcMain.handle(IPC.LIBRARY_TOGGLE_COLLECTION_ITEM, (_e, collectionId: string, item) =>
+    store.toggleCollectionItem(collectionId, item)
   );
+  ipcMain.handle(IPC.LIBRARY_REORDER_COLLECTION, (_e, collectionId: string, orderedIds: number[]) =>
+    store.reorderCollection(collectionId, orderedIds)
+  );
+  ipcMain.handle(IPC.LIBRARY_EXPORT_COLLECTIONS, async () => {
+    const cols = store.getLibrary().collections;
+    const res = await dialog.showSaveDialog(mainWindow || undefined!, {
+      title: 'Export NH Reader Collections',
+      defaultPath: 'nh-reader-collections.json',
+      filters: [{ name: 'JSON Files', extensions: ['json'] }],
+    });
+    if (res.canceled || !res.filePath) return { exported: false, count: 0 };
+    const payload = {
+      schema: 'nh-reader-collections/v1',
+      exportedAt: new Date().toISOString(),
+      collections: cols,
+    };
+    await fs.promises.writeFile(res.filePath, JSON.stringify(payload, null, 2), 'utf8');
+    return { exported: true, count: cols.length, path: res.filePath };
+  });
+  ipcMain.handle(IPC.LIBRARY_IMPORT_COLLECTIONS, async () => {
+    const res = await dialog.showOpenDialog(mainWindow || undefined!, {
+      title: 'Import NH Reader Collections',
+      properties: ['openFile'],
+      filters: [{ name: 'JSON Files', extensions: ['json'] }],
+    });
+    if (res.canceled || res.filePaths.length === 0) return { imported: false, count: 0 };
+    const raw = await fs.promises.readFile(res.filePaths[0], 'utf8');
+    const parsed = JSON.parse(raw) as { collections?: unknown } | unknown[];
+    const list = Array.isArray(parsed) ? parsed : parsed?.collections;
+    const count = store.mergeImportedCollections(list);
+    return { imported: true, count, library: store.getLibrary() };
+  });
 
-  // Offline Downloads
+  // Offline Downloads & Queue
   ipcMain.handle(IPC.DOWNLOAD_START, (_e, gallery: NhGalleryDetail, format?: 'folder' | 'cbz') => {
     void downloader.startDownload(gallery, format);
   });
   ipcMain.handle(IPC.DOWNLOAD_CANCEL, (_e, galleryId: number) => downloader.cancel(galleryId));
+  ipcMain.handle(IPC.DOWNLOAD_RETRY, (_e, galleryId: number) => downloader.retry(galleryId));
+  ipcMain.handle(IPC.DOWNLOAD_CLEAR_FINISHED, () => downloader.clearFinished());
   ipcMain.handle(IPC.DOWNLOAD_REMOVE, async (_e, galleryId: number) => {
     const dl = store.getLibrary().downloads.find((d) => d.galleryId === galleryId);
     if (dl && dl.outputPath && fs.existsSync(dl.outputPath)) {
@@ -271,7 +315,8 @@ function registerIpcHandlers(): void {
       void shell.openPath(store.getSettings().downloadDir);
     }
   });
-  ipcMain.handle(IPC.DOWNLOAD_LIST_PAGES, (_e, galleryId: number) => downloader.listOfflineFolderPages(galleryId));
+  ipcMain.handle(IPC.DOWNLOAD_LIST_PAGES, (_e, galleryId: number) => downloader.listOfflinePages(galleryId));
+  ipcMain.handle(IPC.DOWNLOAD_OPEN_OFFLINE, (_e, galleryId: number) => downloader.openOfflineGallery(galleryId));
   ipcMain.handle(IPC.DOWNLOAD_ACTIVE, () => downloader.getActive());
 
   // AdShield
@@ -327,8 +372,8 @@ app.whenReady().then(async () => {
     });
   }
 
-  // Secure custom protocol for reading local downloaded pages/covers strictly inside app data or downloadDir
-  protocol.handle('nh-local', (request) => {
+  // Secure custom protocol for reading local downloaded pages, covers, and direct `.cbz` streams
+  protocol.handle('nh-local', async (request) => {
     const url = new URL(request.url);
     const decoded = decodeURIComponent(url.pathname.replace(/^\/+/, ''));
     const resolved = path.resolve(decoded);
@@ -337,6 +382,27 @@ app.whenReady().then(async () => {
     if (!isAllowed || !fs.existsSync(resolved)) {
       return new Response('Forbidden', { status: 403 });
     }
+
+    if (url.hostname === 'cbz') {
+      const entry = url.searchParams.get('entry') || '';
+      if (!resolved.toLowerCase().endsWith('.cbz') || !entry) {
+        return new Response('Bad Request', { status: 400 });
+      }
+      try {
+        const res = await readCbzEntry(resolved, entry);
+        if (!res) return new Response('Not Found', { status: 404 });
+        return new Response(new Uint8Array(res.data), {
+          status: 200,
+          headers: {
+            'Content-Type': res.mimeType,
+            'Cache-Control': 'private, max-age=3600',
+          },
+        });
+      } catch {
+        return new Response('CBZ Read Error', { status: 500 });
+      }
+    }
+
     return net.fetch(pathToFileURL(resolved).toString());
   });
 

@@ -19,7 +19,7 @@ export type NavRoute =
   | { view: 'search'; query?: string; tagId?: number; tagLabel?: string }
   | { view: 'detail'; galleryId: number }
   | { view: 'reader'; gallery: NhGalleryDetail; startPage?: number }
-  | { view: 'library'; tab?: 'accountFavs' | 'localFavs' | 'history' | 'downloads' }
+  | { view: 'library'; tab?: 'accountFavs' | 'localFavs' | 'collections' | 'history' | 'downloads' }
   | { view: 'filters' }
   | { view: 'settings' };
 
@@ -30,6 +30,10 @@ interface ReaderContextValue {
   canGoBack: boolean;
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
+  saveFilterProfile: (name: string, profileId?: string) => Promise<void>;
+  applyFilterProfile: (profileId: string) => Promise<void>;
+  renameFilterProfile: (profileId: string, newName: string) => Promise<void>;
+  deleteFilterProfile: (profileId: string) => Promise<void>;
   auth: AuthState;
   refreshAuth: () => Promise<void>;
   loginWithApiKey: (key: string) => Promise<void>;
@@ -40,15 +44,28 @@ interface ReaderContextValue {
   refreshLibrary: () => Promise<void>;
   toggleLocalFavorite: (item: { galleryId: number; title: string; thumbnailUrl: string; numPages: number }) => Promise<void>;
   recordReadPage: (item: { galleryId: number; title: string; thumbnailUrl: string; numPages: number; lastPage: number }) => Promise<void>;
+  createCollection: (name: string) => Promise<void>;
+  renameCollection: (id: string, name: string) => Promise<void>;
+  deleteCollection: (id: string) => Promise<void>;
+  toggleCollectionItem: (
+    collectionId: string,
+    item: { galleryId: number; title?: string; thumbnailUrl?: string; numPages?: number }
+  ) => Promise<void>;
+  reorderCollection: (collectionId: string, orderedGalleryIds: number[]) => Promise<void>;
   excludeTagHard: (tag: NhTagRef) => Promise<void>;
   removeExcludedTag: (tagId: number) => Promise<void>;
   cdn: NhCdnConfig;
   adshield: AdShieldStats;
   toggleAdShield: (enabled: boolean) => Promise<void>;
   downloads: Record<number, DownloadProgress>;
+  queueDrawerOpen: boolean;
+  setQueueDrawerOpen: (open: boolean) => void;
   startDownload: (gallery: NhGalleryDetail, format?: 'folder' | 'cbz') => Promise<void>;
   cancelDownload: (galleryId: number) => Promise<void>;
+  retryDownload: (galleryId: number) => Promise<void>;
+  clearFinishedDownloads: () => Promise<void>;
   removeDownload: (galleryId: number) => Promise<void>;
+  openOfflineGallery: (galleryId: number, startPage?: number) => Promise<boolean>;
   locked: boolean;
   unlockPin: (pin: string) => Promise<boolean>;
   t: (key: TranslationKey, params?: Record<string, string | number>) => string;
@@ -61,6 +78,12 @@ const DEFAULT_SETTINGS: AppSettings = {
   pinEnabled: false,
   downloadFormat: 'cbz',
   downloadDir: '',
+  downloadQueue: {
+    maxConcurrency: 2,
+    throttleKbps: 0,
+    maxRetries: 3,
+    retryBaseDelaySec: 5,
+  },
   reader: {
     mode: 'single',
     direction: 'rtl',
@@ -70,6 +93,8 @@ const DEFAULT_SETTINGS: AppSettings = {
     backgroundColor: 'obsidian',
   },
   filters: { ...DEFAULT_FILTER_SETTINGS },
+  filterProfiles: [],
+  activeFilterProfileId: null,
 };
 
 const DEFAULT_AUTH: AuthState = {
@@ -97,6 +122,7 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [cdn, setCdn] = useState<NhCdnConfig>(DEFAULT_CDN_CONFIG);
   const [adshield, setAdshield] = useState<AdShieldStats>({ enabled: true, blockedCount: 0, recentBlockedDomains: [] });
   const [downloads, setDownloads] = useState<Record<number, DownloadProgress>>({});
+  const [queueDrawerOpen, setQueueDrawerOpen] = useState(false);
   const [locked, setLocked] = useState(false);
 
   const route = historyStack[historyStack.length - 1];
@@ -120,18 +146,24 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     void (async () => {
       try {
-        const [s, a, l, c, ads] = await Promise.all([
+        const [s, a, l, c, ads, activeDls] = await Promise.all([
           window.nh.settings.get(),
           window.nh.auth.getState(),
           window.nh.library.get(),
           window.nh.api.getCdn().catch(() => DEFAULT_CDN_CONFIG),
           window.nh.adshield.getStats(),
+          window.nh.downloads.getActive().catch(() => []),
         ]);
         setSettings(s);
         setAuth(a);
         setLibrary(l);
         setCdn(c);
         setAdshield(ads);
+        if (Array.isArray(activeDls) && activeDls.length > 0) {
+          const map: Record<number, DownloadProgress> = {};
+          for (const item of activeDls) map[item.galleryId] = item;
+          setDownloads(map);
+        }
         if (s.pinEnabled) setLocked(true);
       } catch {
         // non-fatal startup fallback
@@ -155,6 +187,22 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const updateSettings = useCallback(async (patch: Partial<AppSettings>) => {
     const updated = await window.nh.settings.update(patch);
     setSettings(updated);
+  }, []);
+
+  const saveFilterProfile = useCallback(async (name: string, profileId?: string) => {
+    setSettings(await window.nh.settings.saveFilterProfile(name, profileId));
+  }, []);
+
+  const applyFilterProfile = useCallback(async (profileId: string) => {
+    setSettings(await window.nh.settings.applyFilterProfile(profileId));
+  }, []);
+
+  const renameFilterProfile = useCallback(async (profileId: string, newName: string) => {
+    setSettings(await window.nh.settings.renameFilterProfile(profileId, newName));
+  }, []);
+
+  const deleteFilterProfile = useCallback(async (profileId: string) => {
+    setSettings(await window.nh.settings.deleteFilterProfile(profileId));
   }, []);
 
   const refreshAuth = useCallback(async () => {
@@ -200,6 +248,32 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     },
     []
   );
+
+  const createCollection = useCallback(async (name: string) => {
+    setLibrary(await window.nh.library.createCollection(name));
+  }, []);
+
+  const renameCollection = useCallback(async (id: string, name: string) => {
+    setLibrary(await window.nh.library.renameCollection(id, name));
+  }, []);
+
+  const deleteCollection = useCallback(async (id: string) => {
+    setLibrary(await window.nh.library.deleteCollection(id));
+  }, []);
+
+  const toggleCollectionItem = useCallback(
+    async (
+      collectionId: string,
+      item: { galleryId: number; title?: string; thumbnailUrl?: string; numPages?: number }
+    ) => {
+      setLibrary(await window.nh.library.toggleCollectionItem(collectionId, item));
+    },
+    []
+  );
+
+  const reorderCollection = useCallback(async (collectionId: string, orderedGalleryIds: number[]) => {
+    setLibrary(await window.nh.library.reorderCollection(collectionId, orderedGalleryIds));
+  }, []);
 
   const excludeTagHard = useCallback(
     async (tag: NhTagRef) => {
@@ -247,9 +321,30 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     await window.nh.downloads.cancel(galleryId);
   }, []);
 
+  const retryDownload = useCallback(async (galleryId: number) => {
+    await window.nh.downloads.retry(galleryId);
+  }, []);
+
+  const clearFinishedDownloads = useCallback(async () => {
+    const remaining = await window.nh.downloads.clearFinished();
+    const next: Record<number, DownloadProgress> = {};
+    for (const item of remaining) next[item.galleryId] = item;
+    setDownloads(next);
+  }, []);
+
   const removeDownload = useCallback(async (galleryId: number) => {
     setLibrary(await window.nh.downloads.remove(galleryId));
   }, []);
+
+  const openOfflineGallery = useCallback(
+    async (galleryId: number, startPage = 1) => {
+      const offline = await window.nh.downloads.openOfflineGallery(galleryId);
+      if (!offline) return false;
+      navigate({ view: 'reader', gallery: offline, startPage });
+      return true;
+    },
+    [navigate]
+  );
 
   const unlockPin = useCallback(async (pin: string) => {
     const ok = await window.nh.settings.verifyPin(pin);
@@ -270,6 +365,10 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       canGoBack: historyStack.length > 1,
       settings,
       updateSettings,
+      saveFilterProfile,
+      applyFilterProfile,
+      renameFilterProfile,
+      deleteFilterProfile,
       auth,
       refreshAuth,
       loginWithApiKey,
@@ -280,15 +379,25 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       refreshLibrary,
       toggleLocalFavorite,
       recordReadPage,
+      createCollection,
+      renameCollection,
+      deleteCollection,
+      toggleCollectionItem,
+      reorderCollection,
       excludeTagHard,
       removeExcludedTag,
       cdn,
       adshield,
       toggleAdShield,
       downloads,
+      queueDrawerOpen,
+      setQueueDrawerOpen,
       startDownload,
       cancelDownload,
+      retryDownload,
+      clearFinishedDownloads,
       removeDownload,
+      openOfflineGallery,
       locked,
       unlockPin,
       t,
@@ -300,6 +409,10 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       historyStack.length,
       settings,
       updateSettings,
+      saveFilterProfile,
+      applyFilterProfile,
+      renameFilterProfile,
+      deleteFilterProfile,
       auth,
       refreshAuth,
       loginWithApiKey,
@@ -310,15 +423,24 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       refreshLibrary,
       toggleLocalFavorite,
       recordReadPage,
+      createCollection,
+      renameCollection,
+      deleteCollection,
+      toggleCollectionItem,
+      reorderCollection,
       excludeTagHard,
       removeExcludedTag,
       cdn,
       adshield,
       toggleAdShield,
       downloads,
+      queueDrawerOpen,
       startDownload,
       cancelDownload,
+      retryDownload,
+      clearFinishedDownloads,
       removeDownload,
+      openOfflineGallery,
       locked,
       unlockPin,
       t,

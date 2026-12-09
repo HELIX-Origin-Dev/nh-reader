@@ -15,6 +15,9 @@ const { DEFAULT_FILTER_SETTINGS, buildSearchQuery, filterGalleries } = require(
   path.join(distElectron, 'shared', 'filterEngine.js')
 );
 const { writeCbzArchive } = require(path.join(distElectron, 'electron', 'services', 'cbzWriter.js'));
+const { listCbzImageEntries, readCbzEntry } = require(
+  path.join(distElectron, 'electron', 'services', 'cbzReader.js')
+);
 
 test('CDN resolver preserves exact double-extension v2 paths and rotates mirrors', () => {
   const u0 = resolveThumbUrl('galleries/4391125/cover.webp.webp', 704394, DEFAULT_CDN_CONFIG, 0);
@@ -123,19 +126,37 @@ test('filterGalleries hard-hides blacklisted flags, excluded tags, account black
   assert.equal(res.hiddenByReason.keyword, 1);
 });
 
-test('writeCbzArchive creates a valid STORE ZIP/CBZ archive with PK headers', () => {
+test('writeCbzArchive + cbzReader streams pages directly from a .cbz archive without extracting', async () => {
   const tmpFile = path.join(os.tmpdir(), `nh-reader-cbz-test-${Date.now()}.cbz`);
   try {
+    const p1 = Buffer.from('FAKE_WEBP_PAGE_1');
+    const p2 = Buffer.from('FAKE_PNG_PAGE_2');
     const bytes = writeCbzArchive(tmpFile, [
-      { name: '0001.webp', data: Buffer.from('FAKE_WEBP_PAGE_1') },
-      { name: '0002.webp', data: Buffer.from('FAKE_WEBP_PAGE_2') },
+      { name: '0002.png', data: p2 },
+      { name: 'metadata.json', data: Buffer.from('{"id":123}') },
+      { name: '0001.webp', data: p1 },
     ]);
     assert.ok(bytes > 100);
     const buf = fs.readFileSync(tmpFile);
-    // ZIP Local File Header signature 'PK\x03\x04'
     assert.equal(buf.readUInt32LE(0), 0x04034b50);
-    // Contains End of Central Directory 'PK\x05\x06'
     assert.ok(buf.includes(Buffer.from([0x50, 0x4b, 0x05, 0x06])));
+
+    // Direct streaming reader filters non-images, naturally sorts pages, and returns exact bytes + MIME
+    const entries = await listCbzImageEntries(tmpFile);
+    assert.deepEqual(entries, ['0001.webp', '0002.png']);
+
+    const first = await readCbzEntry(tmpFile, '0001.webp');
+    assert.ok(first);
+    assert.equal(first.mimeType, 'image/webp');
+    assert.deepEqual(first.data, p1);
+
+    const second = await readCbzEntry(tmpFile, '0002.png');
+    assert.ok(second);
+    assert.equal(second.mimeType, 'image/png');
+    assert.deepEqual(second.data, p2);
+
+    // Rejects path traversal safely
+    assert.equal(await readCbzEntry(tmpFile, '../secret.txt'), null);
   } finally {
     if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
   }

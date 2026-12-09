@@ -60,6 +60,12 @@ const api: NhDesktopBridge = {
     get: () => ipcRenderer.invoke('settings:get'),
     update: (patch: Partial<AppSettings>) => ipcRenderer.invoke('settings:update', patch),
     pickDownloadDir: () => ipcRenderer.invoke('settings:pickDownloadDir'),
+    saveFilterProfile: (name: string, profileId?: string) =>
+      ipcRenderer.invoke('filters:profile:save', name, profileId),
+    applyFilterProfile: (profileId: string) => ipcRenderer.invoke('filters:profile:apply', profileId),
+    renameFilterProfile: (profileId: string, newName: string) =>
+      ipcRenderer.invoke('filters:profile:rename', profileId, newName),
+    deleteFilterProfile: (profileId: string) => ipcRenderer.invoke('filters:profile:delete', profileId),
     setPin: (pin: string) => ipcRenderer.invoke('privacy:setPin', pin),
     verifyPin: (pin: string) => ipcRenderer.invoke('privacy:verifyPin', pin),
     clearPin: () => ipcRenderer.invoke('privacy:clearPin'),
@@ -70,17 +76,25 @@ const api: NhDesktopBridge = {
     recordHistory: (item) => ipcRenderer.invoke('library:recordHistory', item),
     clearHistory: () => ipcRenderer.invoke('library:clearHistory'),
     createCollection: (name: string) => ipcRenderer.invoke('library:createCollection', name),
+    renameCollection: (id: string, name: string) => ipcRenderer.invoke('library:renameCollection', id, name),
     deleteCollection: (id: string) => ipcRenderer.invoke('library:deleteCollection', id),
-    toggleCollectionItem: (collectionId: string, galleryId: number) =>
-      ipcRenderer.invoke('library:toggleCollectionItem', collectionId, galleryId),
+    toggleCollectionItem: (collectionId: string, item) =>
+      ipcRenderer.invoke('library:toggleCollectionItem', collectionId, item),
+    reorderCollection: (collectionId: string, orderedGalleryIds: number[]) =>
+      ipcRenderer.invoke('library:reorderCollection', collectionId, orderedGalleryIds),
+    exportCollections: () => ipcRenderer.invoke('library:exportCollections'),
+    importCollections: () => ipcRenderer.invoke('library:importCollections'),
   },
   downloads: {
     start: (gallery: NhGalleryDetail, format?: 'folder' | 'cbz') =>
       ipcRenderer.invoke('download:start', gallery, format),
     cancel: (galleryId: number) => ipcRenderer.invoke('download:cancel', galleryId),
+    retry: (galleryId: number) => ipcRenderer.invoke('download:retry', galleryId),
+    clearFinished: () => ipcRenderer.invoke('download:clearFinished'),
     remove: (galleryId: number) => ipcRenderer.invoke('download:remove', galleryId),
     openFolder: (galleryId: number) => ipcRenderer.invoke('download:openFolder', galleryId),
     listOfflinePages: (galleryId: number) => ipcRenderer.invoke('download:listPages', galleryId),
+    openOfflineGallery: (galleryId: number) => ipcRenderer.invoke('download:openOffline', galleryId),
     getActive: () => ipcRenderer.invoke('download:active'),
   },
   adshield: {
