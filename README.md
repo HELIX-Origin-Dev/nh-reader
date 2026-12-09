@@ -4,9 +4,12 @@
 
 # NH Reader
 
-[![CI](https://github.com/HELIX-Origin-Dev/nh-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/HELIX-Origin-Dev/nh-reader/actions/workflows/ci.yml)
-[![Docs](https://github.com/HELIX-Origin-Dev/nh-reader/actions/workflows/pages.yml/badge.svg)](https://nh-reader.helix-origin.club/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+<p>
+  <a href="https://github.com/HELIX-Origin-Dev/nh-reader/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/HELIX-Origin-Dev/nh-reader/ci.yml?branch=main&amp;label=CI&amp;style=flat-square&amp;labelColor=090b12" alt="CI" height="22" /></a>
+  <a href="https://nh-reader.helix-origin.club/"><img src="https://img.shields.io/github/actions/workflow/status/HELIX-Origin-Dev/nh-reader/pages.yml?branch=main&amp;label=Docs&amp;style=flat-square&amp;labelColor=090b12" alt="Docs" height="22" /></a>
+  <a href="https://github.com/HELIX-Origin-Dev/nh-reader/releases"><img src="https://img.shields.io/github/v/release/HELIX-Origin-Dev/nh-reader?display_name=tag&amp;label=Release&amp;style=flat-square&amp;labelColor=090b12&amp;color=f43f5e" alt="Release" height="22" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-38bdf8?style=flat-square&amp;labelColor=090b12" alt="License: MIT" height="22" /></a>
+</p>
 
 A clean, modern desktop doujin reader, hard-filtering catalog browser, and offline `.cbz` library for **nhentai.net** built by **HELIX Origin** for **Windows**, **macOS**, and **Linux**.
 
@@ -15,6 +18,17 @@ NH Reader connects directly to **nhentai API v2** while solving the site's bigge
 - **Documentation:** [nh-reader.helix-origin.club](https://nh-reader.helix-origin.club/)
 - **HELIX Origin Portal:** [www.helix-origin.club](https://www.helix-origin.club/)
 - **Brand Kit:** [.github/branding/README.md](.github/branding/README.md)
+
+## Preview
+
+![NH Reader — Discover Catalog (SFW Cover Blur Enabled)](./docs/images/preview-discover-sfw.jpg)
+
+<details>
+<summary><strong>Show unblurred preview (NSFW 18+ gallery covers)</strong></summary>
+
+![NH Reader — Discover Catalog (Full Artwork)](./docs/images/preview-discover-full.jpg)
+
+</details>
 
 ---
 
@@ -43,6 +57,7 @@ npm run build::all          # Build production Electron + renderer bundles
 npm run test::unit          # Run core CDN, Hard Filter & CBZ unit tests
 npm run assets::icons       # Regenerate multi-OS icons (.ico, .icns, PNG, web favicons)
 npm run assets::installer   # Regenerate Windows NSIS & macOS DMG installer art
+npm run assets::social      # Regenerate screenshot-backed social & OpenGraph preview cards
 npm run build::package::win # Package Windows NSIS + Portable builds
 npm run build::package::mac # Package macOS DMG + ZIP builds
 npm run build::package::linux # Package Linux AppImage + DEB builds
