@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
 ### Added
 
 - Modular Electron + React + TypeScript + Modular SCSS desktop architecture for **Windows**, **macOS**, and **Linux** (`shared/`, `electron/`, `src/`, `scripts/`).
@@ -20,3 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Hand-Rolled i18n Localization**: Zero-dependency typed i18n engine supporting all 12 languages present on `nhentai.net` (`en`, `ja`, `zh-CN`, `zh-TW`, `uk`, `ar`, `he`, `tr`, `cs`, `el`, `ro`, `km`) including automatic RTL UI mirroring for Arabic and Hebrew.
 - **Privacy Suite**: SFW Cover Blur, Global Boss Key shortcut, and PBKDF2-salted Launch PIN Lock.
 - Complete `.github/branding/` kit, automated unit tests (`tests/core.test.mjs`), CI/Release/Cleanup/Pages GitHub Actions workflows, and modular mdBook documentation (`nh-reader.helix-origin.club`).
+
+### Fixed
+
+- CLI flag parser (`scripts/_common.mjs`) now supports space-separated `--signing-env <path>`, `--signing-env=<path>`, and `npm_config_signing_env` fallback for local signed Windows packaging.

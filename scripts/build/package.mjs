@@ -39,10 +39,18 @@ function parseEnvFileInto(filePath, targetMap) {
  */
 function loadOptionalSigningEnv() {
   const extraEnv = {};
-  const rawInput = String(parseFlag('signing-env', '') || process.env.HELIX_SIGNING_ENV_FILE || '').trim();
+  const flagVal = parseFlag('signing-env', '');
+  const rawInput = String(
+    (typeof flagVal === 'string' ? flagVal : '') || process.env.HELIX_SIGNING_ENV_FILE || ''
+  ).trim();
   if (!rawInput) {
     if (process.env.WIN_CSC_LINK || process.env.CSC_LINK) {
       log.info('build:package', 'Using Windows code signing certificate from environment variables.');
+    } else {
+      log.warn(
+        'build:package',
+        'No Windows signing env configured. Pass --signing-env <path-to-.env-or-folder> or set HELIX_SIGNING_ENV_FILE.'
+      );
     }
     return extraEnv;
   }

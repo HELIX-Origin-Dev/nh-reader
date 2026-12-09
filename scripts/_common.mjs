@@ -96,10 +96,25 @@ export function runCommand(toolOrCmd, args = [], opts = {}) {
 }
 
 export function parseFlag(name, fallback = undefined) {
+  const argv = process.argv.slice(2);
   const prefix = `--${name}=`;
-  const hit = process.argv.find((a) => a.startsWith(prefix));
+  const hit = argv.find((a) => a.startsWith(prefix));
   if (hit) return hit.slice(prefix.length);
-  if (process.argv.includes(`--${name}`)) return true;
+
+  const exactIdx = argv.indexOf(`--${name}`);
+  if (exactIdx !== -1) {
+    const next = argv[exactIdx + 1];
+    if (next !== undefined && !next.startsWith('--')) {
+      return next;
+    }
+    return true;
+  }
+
+  const npmConfigKey = `npm_config_${name.replace(/-/g, '_')}`;
+  if (process.env[npmConfigKey]) {
+    return process.env[npmConfigKey];
+  }
+
   return fallback;
 }
 
