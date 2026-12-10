@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- Windows NSIS existing-installation detection (`build/installer/installer.nsh`) presenting **Update**, **Repair / Reinstall**, and **Uninstall** options while preserving favorites, offline downloads, configuration, and saved data in AppData.
+- Dedicated per-OS release runner scripts (`scripts/release/package-win.bat`, `package-win.ps1`, `package-mac.sh`, `package-linux.sh`, and `_runner.mjs`) with an inline progress bar and timestamped file logging under `logs/`.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
@@ -26,3 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - CLI flag parser (`scripts/_common.mjs`) now supports space-separated `--signing-env <path>`, `--signing-env=<path>`, and `npm_config_signing_env` fallback for local signed Windows packaging.
+
+[Unreleased]: https://github.com/HELIX-Origin-Dev/nh-reader/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/HELIX-Origin-Dev/nh-reader/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/HELIX-Origin-Dev/nh-reader/releases/tag/v0.1.0

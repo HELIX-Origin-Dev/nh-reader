@@ -2,7 +2,7 @@
 node_modules/
 dist/
 dist-electron/
-release/
+/release/
 book/
 *.tsbuildinfo
 
@@ -24,3 +24,4 @@ init-repo.bat
 .DS_Store
 Thumbs.db
 *.log
+logs/
