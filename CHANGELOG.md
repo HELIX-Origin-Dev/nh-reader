@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-11
+
+### Changed
+- Standardized the master logo border to the org-wide frame (rounded rect inset 40, radius 220, 28px gradient stroke @1024) via the new `scripts/assets/standardize-master-border.mjs`, and regenerated all icons: Electron app icons (ico/icns/png), branding PNG sizes/ICOs, public web icons, and mdBook favicons. `generate-icons.mjs` now also syncs the branding kit so it cannot drift from the app icons.
+- Regenerated all social cards (GitHub, OpenGraph, X/Twitter) and platform banners as **brand-only assets** with no UI screenshots or version numbers, via new per-repo `assets::social`/`assets::banners` generators.
+
+### Removed
+- Deleted the outdated Discover UI preview screenshots (`docs/images/preview-discover-*.jpg`) and their references in `README.md` and `docs/index.md`. Social images no longer embed preview screenshots.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

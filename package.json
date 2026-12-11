@@ -1,6 +1,6 @@
 {
   "name": "nh-reader",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Clean desktop doujin reader, hard-filtering catalog browser, account sync, and offline CBZ library for nhentai.net",
   "homepage": "https://nh-reader.helix-origin.club/",
