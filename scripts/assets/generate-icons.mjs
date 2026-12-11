@@ -4,6 +4,7 @@ import path from 'node:path';
 import { IS_WIN, log, ROOT_DIR } from '../_common.mjs';
 
 const SOURCE_PNG = path.join(ROOT_DIR, '.github', 'branding', 'logo', 'nh-reader-master.png');
+const BRAND_LOGO_DIR = path.join(ROOT_DIR, '.github', 'branding', 'logo');
 const SOURCE_SVG = path.join(ROOT_DIR, '.github', 'branding', 'logo', 'nh-reader-logo.svg');
 const BUILD_ICONS_DIR = path.join(ROOT_DIR, 'build', 'icons');
 const PNG_OUT_DIR = path.join(BUILD_ICONS_DIR, 'png');
@@ -159,6 +160,19 @@ async function main() {
   const icoBuf = buildIcoBuffer(icoFrames);
   fs.writeFileSync(path.join(BUILD_ICONS_DIR, 'icon.ico'), icoBuf);
   log.ok('assets::icons', `Wrote build/icons/icon.ico (${(icoBuf.length / 1024).toFixed(1)} KB, ${ICO_SIZES.length} frames)`);
+
+  // Sync the branding kit (logo/png sizes + ICOs) from the standardized master
+  const brandPngDir = path.join(BRAND_LOGO_DIR, 'png');
+  fs.mkdirSync(brandPngDir, { recursive: true });
+  for (const s of [16, 24, 32, 48, 64, 128, 180, 192, 256, 512, 1024]) {
+    fs.copyFileSync(
+      path.join(PNG_OUT_DIR, `${s}x${s}.png`),
+      path.join(brandPngDir, `nh-reader-${s}x${s}.png`)
+    );
+  }
+  fs.writeFileSync(path.join(BRAND_LOGO_DIR, 'nh-reader.ico'), icoBuf);
+  fs.writeFileSync(path.join(BRAND_LOGO_DIR, 'favicon.ico'), icoBuf);
+  log.ok('assets::icons', 'Synced .github/branding/logo/png/ sizes and branding ICOs');
 
   // Multi-frame macOS .icns
   const icnsFrames = ICNS_ENTRIES.map(({ type, size }) => ({
