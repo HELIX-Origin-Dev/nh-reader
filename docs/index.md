@@ -7,19 +7,6 @@
 
 ---
 
-## Interface Preview
-
-![NH Reader — Discover Catalog (SFW Cover Blur Enabled)](./images/preview-discover-sfw.jpg)
-
-<details>
-<summary><strong>Show unblurred preview (NSFW 18+ gallery covers)</strong></summary>
-
-![NH Reader — Discover Catalog (Full Artwork)](./images/preview-discover-full.jpg)
-
-</details>
-
----
-
 ## Why NH Reader?
 
 - **True Hard-Hide Filtering & Named Profiles:** Completely removes blacklisted and excluded galleries from every grid instead of greying them out, with switchable filter presets.

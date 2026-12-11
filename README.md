@@ -19,17 +19,6 @@ NH Reader connects directly to **nhentai API v2** while solving the site's bigge
 - **HELIX Origin Portal:** [www.helix-origin.club](https://www.helix-origin.club/)
 - **Brand Kit:** [.github/branding/README.md](.github/branding/README.md)
 
-## Preview
-
-![NH Reader — Discover Catalog (SFW Cover Blur Enabled)](./docs/images/preview-discover-sfw.jpg)
-
-<details>
-<summary><strong>Show unblurred preview (NSFW 18+ gallery covers)</strong></summary>
-
-![NH Reader — Discover Catalog (Full Artwork)](./docs/images/preview-discover-full.jpg)
-
-</details>
-
 ---
 
 ## Key Features
