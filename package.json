@@ -34,7 +34,8 @@
     "assets::installer": "node scripts/assets/generate-installer-art.mjs",
     "assets::social": "node scripts/assets/generate-social-preview.mjs",
     "clean::dist": "node scripts/clean/dist.mjs",
-    "clean::all": "node scripts/clean/dist.mjs --all"
+    "clean::all": "node scripts/clean/dist.mjs --all",
+    "assets::banners": "node scripts/assets/generate-banners.mjs"
   },
   "dependencies": {
     "@ghostery/adblocker-electron": "^2.12.0",
