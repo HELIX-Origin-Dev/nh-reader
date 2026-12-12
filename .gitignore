@@ -25,3 +25,10 @@ init-repo.bat
 Thumbs.db
 *.log
 logs/
+
+# Local agent/tooling artifacts - never commit (HELIX standard)
+/.opencode/
+AGENTS.md
+CLAUDE.md
+/.cursor/
+/.continue/
