@@ -15,6 +15,7 @@ import type {
 import { getLocaleMeta, translate, type TranslationKey } from '@/i18n';
 
 export type NavRoute =
+  | { view: 'dashboard' }
   | { view: 'discover' }
   | { view: 'search'; query?: string; tagId?: number; tagLabel?: string }
   | { view: 'detail'; galleryId: number }
@@ -23,11 +24,21 @@ export type NavRoute =
   | { view: 'filters' }
   | { view: 'settings' };
 
+interface HistoryEntry {
+  uid: number;
+  route: NavRoute;
+}
+
 interface ReaderContextValue {
   route: NavRoute;
+  /** Stable identity of the current history entry (drives per-entry view state). */
+  routeUid: number;
   navigate: (next: NavRoute) => void;
   goBack: () => void;
   canGoBack: boolean;
+  /** Per-history-entry UI state (pagination, sort, scroll) restored on Back. */
+  getViewState: (uid?: number) => Record<string, unknown>;
+  setViewState: (patch: Record<string, unknown>, uid?: number) => void;
   settings: AppSettings;
   updateSettings: (patch: Partial<AppSettings>) => Promise<void>;
   saveFilterProfile: (name: string, profileId?: string) => Promise<void>;
@@ -115,7 +126,9 @@ const DEFAULT_LIBRARY: LibraryState = {
 const ReaderContext = createContext<ReaderContextValue | null>(null);
 
 export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [historyStack, setHistoryStack] = useState<NavRoute[]>([{ view: 'discover' }]);
+  const uidRef = React.useRef(1);
+  const viewStateRef = React.useRef(new Map<number, Record<string, unknown>>());
+  const [historyStack, setHistoryStack] = useState<HistoryEntry[]>([{ uid: 1, route: { view: 'dashboard' } }]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [auth, setAuth] = useState<AuthState>(DEFAULT_AUTH);
   const [library, setLibrary] = useState<LibraryState>(DEFAULT_LIBRARY);
@@ -125,15 +138,36 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [queueDrawerOpen, setQueueDrawerOpen] = useState(false);
   const [locked, setLocked] = useState(false);
 
-  const route = historyStack[historyStack.length - 1];
+  const currentEntry = historyStack[historyStack.length - 1];
+  const route: NavRoute = currentEntry.route;
+  const routeUid = currentEntry.uid;
 
   const navigate = useCallback((next: NavRoute) => {
-    setHistoryStack((prev) => [...prev.slice(-24), next]);
+    const uid = ++uidRef.current;
+    setHistoryStack((prev) => [...prev.slice(-24), { uid, route: next }]);
   }, []);
 
   const goBack = useCallback(() => {
-    setHistoryStack((prev) => (prev.length > 1 ? prev.slice(0, -1) : prev));
+    setHistoryStack((prev) => {
+      if (prev.length <= 1) return prev;
+      viewStateRef.current.delete(prev[prev.length - 1].uid);
+      return prev.slice(0, -1);
+    });
   }, []);
+
+  const getViewState = useCallback(
+    (uid?: number): Record<string, unknown> => viewStateRef.current.get(uid ?? routeUid) ?? {},
+    [routeUid]
+  );
+
+  const setViewState = useCallback(
+    (patch: Record<string, unknown>, uid?: number) => {
+      const targetUid = uid ?? routeUid;
+      const current = viewStateRef.current.get(targetUid) ?? {};
+      viewStateRef.current.set(targetUid, { ...current, ...patch });
+    },
+    [routeUid]
+  );
 
   // Apply locale & RTL/LTR document direction whenever settings.locale changes
   useEffect(() => {
@@ -360,9 +394,12 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const value = useMemo<ReaderContextValue>(
     () => ({
       route,
+      routeUid,
       navigate,
       goBack,
       canGoBack: historyStack.length > 1,
+      getViewState,
+      setViewState,
       settings,
       updateSettings,
       saveFilterProfile,
@@ -404,8 +441,11 @@ export const ReaderProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }),
     [
       route,
+      routeUid,
       navigate,
       goBack,
+      getViewState,
+      setViewState,
       historyStack.length,
       settings,
       updateSettings,

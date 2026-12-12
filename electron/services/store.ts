@@ -22,6 +22,7 @@ export interface AppDirectories {
   configDir: string;
   dataDir: string;
   downloadsDir: string;
+  cacheDir: string;
   settingsFile: string;
   libraryFile: string;
   vaultFile: string;
@@ -30,21 +31,26 @@ export interface AppDirectories {
 export function getAppDirectories(): AppDirectories {
   let configDir: string;
   let dataDir: string;
+  let cacheDir: string;
 
   if (process.platform === 'win32') {
     const roaming = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
     const local = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
     configDir = path.join(roaming, 'HELIX Origin', 'NH Reader');
     dataDir = path.join(local, 'HELIX Origin', 'NH Reader');
+    cacheDir = path.join(local, 'HELIX Origin', 'NH Reader', 'Cache');
   } else if (process.platform === 'darwin') {
     const appSupport = path.join(os.homedir(), 'Library', 'Application Support', 'HELIX Origin', 'NH Reader');
     configDir = appSupport;
     dataDir = appSupport;
+    cacheDir = path.join(os.homedir(), 'Library', 'Caches', 'HELIX Origin', 'NH Reader', 'Cache');
   } else {
     const xdgConfig = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
     const xdgData = process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
+    const xdgCache = process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
     configDir = path.join(xdgConfig, 'HELIX Origin', 'NH Reader');
     dataDir = path.join(xdgData, 'HELIX Origin', 'NH Reader');
+    cacheDir = path.join(xdgCache, 'HELIX Origin', 'NH Reader', 'Cache');
   }
 
   const downloadsDir = path.join(dataDir, 'Downloads');
@@ -52,6 +58,7 @@ export function getAppDirectories(): AppDirectories {
     configDir,
     dataDir,
     downloadsDir,
+    cacheDir,
     settingsFile: path.join(configDir, 'settings.json'),
     libraryFile: path.join(configDir, 'library.json'),
     vaultFile: path.join(configDir, 'auth.vault.json'),

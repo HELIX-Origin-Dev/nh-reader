@@ -33,6 +33,8 @@ NH Reader connects directly to **nhentai API v2** while solving the site's bigge
 - **Offline `.cbz` & Folder Downloads:** Built-in zero-dependency STORE-mode `.cbz` packer and extracted folder saver with automatic CDN mirror failover (`i1..i4.nhentai.net`).
 - **Hand-Rolled i18n (12 Locales):** Native zero-dependency localization for English, Japanese (`日本語`), Simplified Chinese (`简体中文`), Traditional Chinese (`繁體中文`), Ukrainian, Arabic (RTL), Hebrew (RTL), Turkish, Czech, Greek, Romanian, and Khmer.
 - **Privacy Suite:** 1-click SFW Cover Blur, Global Boss Key shortcut, and PBKDF2-salted Launch PIN Lock.
+- **Two-Tier API Cache & Back Navigation:** Gallery lists/details/tags/comments/account data are cached in memory and persisted to disk (per-resource TTLs, user-scoped keys, in-flight dedup), and pressing Back from a gallery/reader restores the exact list page and scroll position instead of resetting to page 1.
+- **Dashboard Home Page:** The app opens on a dashboard with stat cards (favourites, collections, history, downloads + total size, AdShield blocks, cache size) and Continue Reading / downloads / recent favourites panels.
 
 ---
 

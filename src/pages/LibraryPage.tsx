@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { CollectionGalleryItem, NhGallerySummary } from '@shared/types';
 import { GalleryCard } from '@/components/GalleryCard';
+import { useRouteScrollRestoration } from '@/components/useRouteScrollRestoration';
 import { useReader } from '@/context/ReaderContext';
 import styles from './Pages.module.scss';
 
@@ -32,13 +33,23 @@ export const LibraryPage: React.FC<{ initialTab?: LibTab }> = ({ initialTab = 'l
     removeDownload,
     openOfflineGallery,
     t,
+    routeUid,
+    getViewState,
+    setViewState,
   } = useReader();
 
+  const saved = getViewState(routeUid);
   const [tab, setTab] = useState<LibTab>(initialTab);
   const [accountFavs, setAccountFavs] = useState<NhGallerySummary[]>([]);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState<number>(typeof saved.page === 'number' && saved.page > 0 ? saved.page : 1);
+
+  useEffect(() => {
+    setViewState({ page });
+  }, [page, setViewState]);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
+
+  useRouteScrollRestoration(!loading && (tab !== 'accountFavs' || accountFavs.length > 0));
 
   // Collections UI state
   const [selectedColId, setSelectedColId] = useState<string>('');

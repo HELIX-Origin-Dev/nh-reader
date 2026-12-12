@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildSearchQuery, filterGalleries } from '@shared/filterEngine';
 import type { NhGallerySummary, NhSortOrder, NhTag } from '@shared/types';
 import { GalleryCard } from '@/components/GalleryCard';
+import { useRouteScrollRestoration } from '@/components/useRouteScrollRestoration';
 import { useReader } from '@/context/ReaderContext';
 import styles from './Pages.module.scss';
 
@@ -12,12 +13,17 @@ interface SearchPageProps {
 }
 
 export const SearchPage: React.FC<SearchPageProps> = ({ initialQuery = '', initialTagId, initialTagLabel }) => {
-  const { navigate, settings, auth, t } = useReader();
-  const [query, setQuery] = useState(initialQuery);
-  const [activeQuery, setActiveQuery] = useState(initialQuery);
+  const { navigate, settings, auth, t, routeUid, getViewState, setViewState } = useReader();
+  const saved = getViewState(routeUid);
+  const [query, setQuery] = useState<string>(typeof saved.query === 'string' ? saved.query : initialQuery);
+  const [activeQuery, setActiveQuery] = useState<string>(
+    typeof saved.activeQuery === 'string' ? saved.activeQuery : initialQuery
+  );
   const [tagId, setTagId] = useState<number | undefined>(initialTagId);
-  const [sort, setSort] = useState<NhSortOrder>('date');
-  const [page, setPage] = useState(1);
+  const [sort, setSort] = useState<NhSortOrder>(
+    typeof saved.sort === 'string' ? (saved.sort as NhSortOrder) : 'date'
+  );
+  const [page, setPage] = useState<number>(typeof saved.page === 'number' && saved.page > 0 ? saved.page : 1);
   const [totalPages, setTotalPages] = useState(1);
   const [items, setItems] = useState<NhGallerySummary[]>([]);
   const [suggestions, setSuggestions] = useState<NhTag[]>([]);
@@ -25,10 +31,22 @@ export const SearchPage: React.FC<SearchPageProps> = ({ initialQuery = '', initi
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setQuery(initialQuery);
-    setActiveQuery(initialQuery);
-    setTagId(initialTagId);
-    setPage(1);
+    setViewState({ page, sort, query, activeQuery });
+  }, [page, sort, query, activeQuery, setViewState]);
+
+  useRouteScrollRestoration(!loading && items.length > 0);
+
+  // Reset only when the route props genuinely change after mount
+  // (keyed remount per history entry handles fresh-entry defaults).
+  const propsRef = useRef({ initialQuery, initialTagId });
+  useEffect(() => {
+    if (propsRef.current.initialQuery !== initialQuery || propsRef.current.initialTagId !== initialTagId) {
+      propsRef.current = { initialQuery, initialTagId };
+      setQuery(initialQuery);
+      setActiveQuery(initialQuery);
+      setTagId(initialTagId);
+      setPage(1);
+    }
   }, [initialQuery, initialTagId]);
 
   const executeSearch = useCallback(async () => {

@@ -8,6 +8,7 @@ import {
   Filter,
   Heart,
   History,
+  LayoutDashboard,
   Lock,
   Minus,
   Search,
@@ -129,8 +130,8 @@ export const ShellLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           <button
             type="button"
             className={styles.brand}
-            onClick={() => navigate({ view: 'discover' })}
-            title={t('nav.discover')}
+            onClick={() => navigate({ view: 'dashboard' })}
+            title={t('nav.dashboard')}
           >
             <img
               src="./icons/icon-64x64.png"
@@ -214,6 +215,14 @@ export const ShellLayout: React.FC<{ children: React.ReactNode }> = ({ children 
             <div className={styles.navSection}>{t('nav.section.browse')}</div>
             <button
               type="button"
+              className={`${styles.navItem} ${route.view === 'dashboard' ? styles.navActive : ''}`}
+              onClick={() => navigate({ view: 'dashboard' })}
+            >
+              <LayoutDashboard size={16} />
+              {t('nav.dashboard')}
+            </button>
+            <button
+              type="button"
               className={`${styles.navItem} ${route.view === 'discover' ? styles.navActive : ''}`}
               onClick={() => navigate({ view: 'discover' })}
             >
@@ -291,7 +300,7 @@ export const ShellLayout: React.FC<{ children: React.ReactNode }> = ({ children 
           </div>
         </aside>
 
-        <main className={styles.content}>{children}</main>
+        <main id="nh-scroll" className={styles.content}>{children}</main>
       </div>
       <DownloadQueueDrawer />
     </div>

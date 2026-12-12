@@ -3,17 +3,27 @@ import { RefreshCw, ShieldAlert } from 'lucide-react';
 import { filterGalleries } from '@shared/filterEngine';
 import type { NhGallerySummary } from '@shared/types';
 import { GalleryCard } from '@/components/GalleryCard';
+import { useRouteScrollRestoration } from '@/components/useRouteScrollRestoration';
 import { useReader } from '@/context/ReaderContext';
 import styles from './Pages.module.scss';
 
 export const DiscoverPage: React.FC = () => {
-  const { navigate, settings, auth, verifyCloudflare, t } = useReader();
+  const { navigate, settings, auth, verifyCloudflare, t, routeUid, getViewState, setViewState } = useReader();
+  const saved = getViewState(routeUid);
   const [popular, setPopular] = useState<NhGallerySummary[]>([]);
   const [latest, setLatest] = useState<NhGallerySummary[]>([]);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState<number>(
+    typeof saved.page === 'number' && saved.page > 0 ? saved.page : 1
+  );
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setViewState({ page });
+  }, [page, setViewState]);
+
+  useRouteScrollRestoration(!loading);
 
   const loadData = useCallback(async (targetPage: number) => {
     setLoading(true);

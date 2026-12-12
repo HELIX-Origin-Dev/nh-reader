@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
+### Added
+- **Dashboard (new home page):** Stat cards for local favourites, collections, reading history, offline downloads (with total size), AdShield blocks, and API cache entries/size; panels for Continue Reading (with page progress and resume), active/recent downloads, and recent favourites. The app now opens on the dashboard; Discover remains one click away in the sidebar, and the brand button returns home.
+- **Back Navigation Restoration:** Opening a gallery/reader and pressing Back now returns to the exact Discover/Search/Library page, sort, and scroll position the user left, instead of resetting to page 1. Each history entry carries its own UI state.
+- **Two-Tier API Cache:** Parsed gallery lists, details, related galleries, comments, tags, autocomplete, account favourites, and CDN config are cached in memory and persisted to disk (`PersistentCache` under the standard `Cache` directory, per-resource memory/disk TTLs, LRU eviction, debounced atomic writes, keyed by user scope for account-dependent data), with in-flight deduplication. The CDN mirror config now also survives restarts.
+
+### Changed
+- Gallery detail cache entries are now scoped to the signed-in user (favourite state differs per account), and favourite/blacklist toggles invalidate the affected entries.
+
 ## [0.2.1] - 2026-12-11
 
 ### Changed
