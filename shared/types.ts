@@ -261,6 +261,11 @@ export interface LibraryState {
   downloads: DownloadedGallery[];
 }
 
+export interface CacheStats {
+  entries: number;
+  bytes: number;
+}
+
 export interface AdShieldStats {
   enabled: boolean;
   blockedCount: number;

@@ -18,6 +18,7 @@ import { AdShieldService } from './services/adblocker';
 import { AuthService, NH_API_KEYS_URL } from './services/authService';
 import { readCbzEntry } from './services/cbzReader';
 import { DownloadService } from './services/downloadService';
+import { PersistentCache } from './services/apiCache';
 import { NhentaiClient } from './services/nhentaiClient';
 import { LocalStore } from './services/store';
 
@@ -35,6 +36,7 @@ let adShield: AdShieldService;
 let auth: AuthService;
 let client: NhentaiClient;
 let downloader: DownloadService;
+let apiCache: PersistentCache;
 
 function sendToRenderer(channel: string, payload?: unknown): void {
   if (mainWindow && !mainWindow.isDestroyed()) {
@@ -166,6 +168,10 @@ function registerIpcHandlers(): void {
 
   // Catalog & API v2
   ipcMain.handle(IPC.API_CDN, () => client.getCdn());
+  ipcMain.handle(IPC.API_CACHE_STATS, async () => {
+    await apiCache.init().catch(() => {});
+    return apiCache.stats();
+  });
   ipcMain.handle(IPC.API_POPULAR, () => client.getPopular());
   ipcMain.handle(IPC.API_LATEST, (_e, page?: number) => client.getLatest(page));
   ipcMain.handle(IPC.API_SEARCH, (_e, query: string, sort?: NhSortOrder, page?: number) =>
@@ -341,7 +347,9 @@ app.whenReady().then(async () => {
   await store.init();
   adShield = new AdShieldService((stats) => sendToRenderer(IPC.EVT_ADSHIELD_UPDATED, stats));
   auth = new AuthService(store.dirs.vaultFile, adShield, appIcon, (state) => sendToRenderer(IPC.EVT_AUTH_CHANGED, state));
-  client = new NhentaiClient(auth, () => sendToRenderer(IPC.EVT_CLOUDFLARE_REQUIRED));
+  apiCache = new PersistentCache(store.dirs.cacheDir);
+  void apiCache.init().catch(() => {});
+  client = new NhentaiClient(auth, () => sendToRenderer(IPC.EVT_CLOUDFLARE_REQUIRED), apiCache);
   downloader = new DownloadService(auth, client, store, (p) => sendToRenderer(IPC.EVT_DOWNLOAD_PROGRESS, p));
 
   // Attach fast in-memory AdShield rules synchronously (EasyList fetches asynchronously in background)
@@ -429,6 +437,7 @@ app.whenReady().then(async () => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   void store?.flushAll();
+  void apiCache?.flush().catch(() => {});
 });
 
 app.on('window-all-closed', () => {

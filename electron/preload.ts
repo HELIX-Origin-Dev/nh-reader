@@ -27,6 +27,7 @@ const api: NhDesktopBridge = {
   },
   api: {
     getCdn: () => ipcRenderer.invoke('api:cdn'),
+    getCacheStats: () => ipcRenderer.invoke('api:cacheStats'),
     getPopular: () => ipcRenderer.invoke('api:popular'),
     getLatest: (page = 1) => ipcRenderer.invoke('api:latest', page),
     search: (query: string, sort: NhSortOrder = 'date', page = 1) =>

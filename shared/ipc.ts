@@ -2,6 +2,7 @@ import type {
   AdShieldStats,
   AppSettings,
   AuthState,
+  CacheStats,
   DownloadProgress,
   LibraryState,
   NhCdnConfig,
@@ -33,6 +34,7 @@ export const IPC = {
   API_TAGS_AUTOCOMPLETE: 'api:tags:autocomplete',
   API_TAGS_BY_TYPE: 'api:tags:byType',
   API_TAGS_BY_IDS: 'api:tags:byIds',
+  API_CACHE_STATS: 'api:cacheStats',
 
   // Auth, Account Sync & Cloudflare
   AUTH_STATE: 'auth:state',
@@ -110,6 +112,7 @@ export interface NhDesktopBridge {
     autocompleteTags: (query: string, type?: NhTagType | null, limit?: number) => Promise<NhTag[]>;
     getTagsByType: (tagType: NhTagType, sort?: 'popular' | 'name', page?: number) => Promise<NhTag[]>;
     getTagsByIds: (ids: number[]) => Promise<NhTag[]>;
+    getCacheStats: () => Promise<CacheStats>;
   };
   auth: {
     getState: () => Promise<AuthState>;

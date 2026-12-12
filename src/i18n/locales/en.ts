@@ -22,6 +22,18 @@ export const en = {
   'nav.downloads': 'Offline Downloads',
   'nav.filters': 'Filters & Blacklist',
   'nav.settings': 'Settings',
+  'nav.dashboard': 'Dashboard',
+  'dashboard.subtitle': 'Your library, reading progress, downloads, and cache at a glance.',
+  'dashboard.continueReading': 'Continue Reading',
+  'dashboard.continueEmpty': 'Nothing in progress yet — galleries you open will appear here.',
+  'dashboard.recentFavorites': 'Recent Favorites',
+  'dashboard.favoritesEmpty': 'No local favorites yet — heart a gallery to pin it here.',
+  'dashboard.downloadingNow': 'Downloading Now',
+  'dashboard.recentDownloads': 'Recent Downloads',
+  'dashboard.downloadsEmpty': 'No downloads yet — download a gallery as CBZ or folder to read offline.',
+  'dashboard.progress': 'Page {last} of {total}',
+  'dashboard.cache': 'API Cache',
+  'dashboard.collections': 'Collections',
 
   // Common Actions & States
   'common.loading': 'Loading...',
